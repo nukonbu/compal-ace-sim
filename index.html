@@ -201,6 +201,85 @@ position:absolute; right:8px; top:16px; width:12px; height:22px; border-radius:3
 background:linear-gradient(180deg,#fdfaf0,#cfc096); border:2px solid #8a7648;
 }
 
+
+/* 下糸巻き装置の拡大画面（スライドイン） */
+.winderScreen {
+position:absolute; inset:0; z-index:30; padding:14px 16px;
+background:linear-gradient(180deg,#f6efdd,#e3d5b4); color:#33302a;
+transform:translateX(103%); transition:transform .35s ease; overflow:hidden;
+}
+.winderScreen.show { transform:translateX(0); }
+.wsHead { display:flex; align-items:center; gap:10px; }
+.wsHead .ttl { font-size:17px; font-weight:900; color:#5b4a22; }
+#wsBackBtn {
+margin-left:auto; border:2px solid #a68e54; background:#fdfaf0; color:#5b4a22; border-radius:10px;
+padding:9px 14px; font-size:13px; font-weight:900; cursor:pointer;
+}
+.wsStage {
+position:relative; height:300px; margin-top:10px; border:2px solid #b8a678; border-radius:12px;
+background:linear-gradient(180deg,#fbf6e7,#eadfc4); overflow:hidden;
+}
+.wsHandwheel {
+position:absolute; right:-46px; top:56px; width:170px; height:170px; border-radius:50%;
+background:radial-gradient(circle at 50% 50%, #e8ebee 0 18%, #b9bec5 19% 55%, #8f959c 56% 100%);
+border:4px solid #6e747b;
+}
+.wsHandwheel.spinning { animation:hwspin .5s linear infinite; }
+@keyframes hwspin { from { transform:rotate(0);} to { transform:rotate(360deg);} }
+.wsSpoolPin { position:absolute; left:64px; top:26px; width:5px; height:26px; background:#8a8f96; }
+.wsSpool {
+position:absolute; left:44px; top:50px; width:46px; height:44px; border-radius:5px;
+background:repeating-linear-gradient(180deg,#c73e54 0 4px,#a92c42 4px 8px);
+border:2px solid #7c8288; box-shadow:inset 0 0 0 4px #e8ebee;
+}
+.wsGuide {
+position:absolute; left:150px; top:64px; width:26px; height:26px; border-radius:50%;
+background:radial-gradient(circle,#fdfaf0 0 30%, #c9ced4 31% 100%); border:2px solid #8a8f96;
+}
+.wsThreadSvg { position:absolute; inset:0; pointer-events:none; }
+.wsBase {
+position:absolute; left:300px; top:120px; width:210px; height:110px; border-radius:12px; cursor:pointer;
+background:linear-gradient(180deg,#e8ddc0,#cdbd8d); border:3px solid #a68e54; transition:left .18s;
+}
+.wsBase.pushed { left:344px; }
+.wsShaft {
+position:absolute; left:96px; top:12px; width:10px; height:84px; border-radius:4px;
+background:linear-gradient(90deg,#9aa0a6,#e8ebee,#9aa0a6);
+}
+.wsBobbin {
+position:absolute; left:76px; top:16px; width:52px; height:66px; border-radius:5px; overflow:hidden;
+background:#d7dbe0; border:3px solid #7c8288; display:none;
+}
+.wsBobbin.show { display:block; }
+.wsBobbinThread {
+position:absolute; left:0; right:0; bottom:0; height:0%;
+background:repeating-linear-gradient(180deg,#f3f0e6 0 3px,#d9d2ba 3px 6px);
+}
+.wsBobbin.spinning .wsBobbinThread { animation:bobspin .18s linear infinite; }
+.wsStopper {
+position:absolute; right:14px; top:34px; width:18px; height:36px; border-radius:4px;
+background:linear-gradient(180deg,#fdfaf0,#cfc096); border:2px solid #8a7648;
+}
+.wsTire {
+position:absolute; right:-13px; top:38px; width:22px; height:34px; border-radius:6px; background:#4b4238; border:2px solid #2e2822;
+}
+.wsLabels { position:absolute; font-size:10px; color:#8a7648; font-weight:700; }
+.wsSteps { display:flex; gap:5px; margin-top:10px; flex-wrap:wrap; }
+.wsStep { font-size:11px; padding:4px 9px; border-radius:999px; background:#e8ddc0; color:#5b4a22; border:1px solid #a68e54; }
+.wsStep.done { background:#3f6212; color:#e7f7c0; border-color:#65a30d; }
+.wsStep.now { background:#ffd968; font-weight:900; }
+.wsText { margin-top:9px; font-size:14px; line-height:1.6; min-height:3em; }
+.wsCtrl { display:flex; gap:8px; margin-top:6px; }
+.wsCtrl .speedBtnBig {
+flex:1; padding:11px 0; border-radius:10px; border:none; cursor:pointer; font-size:14px; font-weight:900;
+background:linear-gradient(180deg,#4d7ca8,#2e5a84); color:#eaf4ff; box-shadow:0 3px 0 #1d3c59;
+}
+.wsCtrl .speedBtnBig.on { background:linear-gradient(180deg,#ffd968,#e0aa12); color:#5b4300; box-shadow:0 3px 0 #a87f08; }
+#wsStartBtn {
+flex:1.4; padding:11px 0; border-radius:10px; border:none; cursor:pointer; font-size:14px; font-weight:900;
+background:linear-gradient(180deg,#8a6a45,#5b4632); color:#ffe9a8; box-shadow:0 3px 0 #3d2f1f;
+}
+
 /* 布エリア */
 .bedArea { margin:10px 12px 2px;}
 .bedLabel { font-size:11px; font-weight:800; color:#5b4a22; display:flex; justify-content:space-between;}
@@ -262,6 +341,34 @@ transition:.25s; pointer-events:none; z-index:50; max-width:92vw; text-align:cen
 
 <div class="stage">
 <div class="machine" id="machine">
+<div class="winderScreen" id="winderScreen">
+<div class="wsHead"><div class="ttl">下糸巻き装置（ミシン上面の拡大）</div><button id="wsBackBtn">本体に戻る</button></div>
+<div class="wsStage">
+<div class="wsHandwheel" id="wsHandwheel"></div>
+<div class="wsSpoolPin"></div><div class="wsSpool"></div>
+<div class="wsGuide"></div>
+<svg class="wsThreadSvg" width="720" height="300" viewBox="0 0 720 300">
+<path id="wsThreadPath" d="M67,72 L163,77 L250,110 L404,150" stroke="#c73e54" stroke-width="3" fill="none" opacity="0"/>
+</svg>
+<div class="wsBase" id="wsBase">
+<div class="wsShaft"></div>
+<div class="wsBobbin" id="wsBobbin"><div class="wsBobbinThread" id="wsBobbinThread"></div></div>
+<div class="wsStopper"></div><div class="wsTire"></div>
+</div>
+<span class="wsLabels" style="left:30px; top:104px;">糸立て棒</span>
+<span class="wsLabels" style="left:128px; top:100px;">糸案内</span>
+<span class="wsLabels" style="left:330px; top:240px;">下糸巻き装置（タップで操作）</span>
+<span class="wsLabels" style="right:16px; top:30px;">はずみ車</span>
+</div>
+<div class="wsSteps" id="wsSteps"></div>
+<div class="wsText" id="wsText"></div>
+<div class="wsCtrl">
+<button class="speedBtnBig" data-speed="low">低速</button>
+<button class="speedBtnBig on" data-speed="mid">中速</button>
+<button class="speedBtnBig" data-speed="high">高速</button>
+<button id="wsStartBtn">スタート／ストップ（レバー相当）</button>
+</div>
+</div>
 <div class="topPanel">
 <div class="row1">
 <div class="brand">BROTHER<small>COMPAL ACE ・ ZZ3-B765</small></div>
@@ -503,7 +610,7 @@ toast(S.power? "電源ON": "電源OFF");
 document.querySelectorAll(".speedBtn[data-speed]").forEach(b=>{
 b.addEventListener("click", ()=>{
 S.speed = b.dataset.speed;
-document.querySelectorAll(".speedBtn[data-speed]").forEach(x=>x.classList.toggle("on", x===b));
+syncSpeedUI();
 toast("速度：" + b.textContent);
 });
 });
@@ -536,11 +643,7 @@ $("bobbinState").textContent =
 (S.pulledUp? " ／ 下糸：引き上げ済み": "");
 }
 const windBtn = $("bobbinWindBtn");
-windBtn.addEventListener("click", ()=>{
-  toast("下糸巻きは、ミシン上面の「下糸巻き装置」をタップして進める");
-  $("winderBox").classList.add("targetGlow");
-  setTimeout(()=>$("winderBox").classList.remove("targetGlow"), 1600);
-});
+windBtn.addEventListener("click", openWinder);
 
 /* 下糸巻き装置（実機の手順どおり） */
 let windInterval = null;
@@ -549,8 +652,28 @@ function refreshWinder(){
   $("winderBase").classList.toggle("pushed", S.windStage >= 3 && S.windStage <= 5);
   $("bobbinThread").style.height = (S.bobbinWound * 100) + "%";
   $("bobbinEl").classList.toggle("spinning", S.windStage === 4);
+  // 拡大画面
+  $("wsBobbin").classList.toggle("show", S.windStage >= 1);
+  $("wsBase").classList.toggle("pushed", S.windStage >= 3 && S.windStage <= 5);
+  $("wsBobbinThread").style.height = (S.bobbinWound * 100) + "%";
+  $("wsBobbin").classList.toggle("spinning", S.windStage === 4);
+  $("wsHandwheel").classList.toggle("spinning", S.windStage === 4);
+  $("wsThreadPath").setAttribute("opacity", S.windStage >= 2 ? "0.9" : "0");
+  const steps = ["ボビンをセット","糸を巻きつける","右へ押す","スタート","左へ戻す"];
+  const nowIdx = [0,1,2,3,3,4][S.windStage];
+  $("wsSteps").innerHTML = steps.map((t,i)=>
+    '<span class="wsStep' + (i < nowIdx || S.windStage===5 && i<=4 && false ? ' done' : i===nowIdx ? ' now' : '') + '">' + (i+1) + '. ' + t + '</span>').join("");
+  const texts = [
+    "装置をタップして、ボビンを糸巻き軸にセットする。",
+    "装置をタップして、糸をボビンに巻きつける（3回）。糸は糸立て棒→糸案内→ボビンの順に通っている。",
+    "装置をタップして、右へ押す。巻き車がはずみ車に当たる位置まで寄せる。",
+    "速度を高速にして「スタート」を押すと巻き始める。途中で止める時も同じボタン。",
+    "巻いている…満杯になると自動で止まる。",
+    "満杯になった。装置をタップ（または「本体に戻る」）で左へ戻し、ボビンを取り出す。"
+  ];
+  $("wsText").textContent = texts[S.windStage];
 }
-$("winderBox").addEventListener("click", ()=>{
+function winderTap(){
   if (S.windStage === 0){
     S.windStage = 1; S.windWraps = 0;
     toast("ボビンを糸巻き軸にセットした");
@@ -571,7 +694,44 @@ $("winderBox").addEventListener("click", ()=>{
     guideCheck("wind");
   }
   refreshWinder(); refreshBobbin();
+}
+$("wsBase").addEventListener("click", winderTap);
+
+/* 下糸巻き拡大画面 */
+function openWinder(){
+  $("winderScreen").classList.add("show");
+  refreshWinder();
+}
+function closeWinder(){
+  if (S.windStage === 5){
+    S.windStage = 0; S.bobbinWound = 1;
+    toast("下糸が巻けた。ボビンを取り出した");
+    guideCheck("wind");
+  }
+  $("winderScreen").classList.remove("show");
+  refreshWinder(); refreshBobbin();
+}
+$("winderBox").addEventListener("click", openWinder);
+$("wsBackBtn").addEventListener("click", closeWinder);
+$("wsStartBtn").addEventListener("click", ()=>{
+  if (S.windStage === 3 || S.windStage === 4){
+    if (!S.power){ toast("電源が入っていない。本体に戻って電源を入れる"); return; }
+    startWinding();
+  } else {
+    toast("まだ巻く準備ができていない");
+  }
 });
+document.querySelectorAll(".speedBtnBig").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    S.speed = b.dataset.speed; syncSpeedUI();
+    toast("速度：" + b.textContent);
+  });
+});
+function syncSpeedUI(){
+  document.querySelectorAll(".speedBtn[data-speed]").forEach(x=>x.classList.toggle("on", x.dataset.speed===S.speed));
+  document.querySelectorAll(".speedBtnBig").forEach(x=>x.classList.toggle("on", x.dataset.speed===S.speed));
+}
+
 function startWinding(){
   if (S.windStage !== 3 && S.windStage !== 4) return false;
   if (S.windStage === 4){ stopWinding(false); return true; }
@@ -772,7 +932,7 @@ return true;
 const STEP_DEFS = [
 { id:"freq", label:"周波数を50Hzに", text:"背面の<b>電源周波数切換レバー</b>を50Hzに合わせる。「背面を見る／戻す」ボタンで背面を出し、レバーを押して50側へ。青森は50Hz地域で、このミシンは出荷時60Hzだ。"},
 { id:"power", label:"電源ON", text:"赤い<b>電源</b>ボタンを押して電源を入れる。"},
-{ id:"wind", label:"下糸を巻く", text:"ミシン<b>上面の下糸巻き装置</b>をタップして進める。①ボビンをセット ②糸を巻きつける（3回タップ） ③装置を右へ押す ④速度を<b>高速</b>にしてコントロールレバーを押す。満杯で止まったら、装置をタップして左へ戻す。"},
+{ id:"wind", label:"下糸を巻く", text:"ミシン<b>上面の下糸巻き装置</b>をタップすると、画面がスライドして装置の拡大画面に移る。そこで手順どおりに進める。①ボビンをセット ②糸を巻きつける（3回タップ） ③装置を右へ押す ④速度を<b>高速</b>にしてコントロールレバーを押す。満杯で止まったら、装置をタップして左へ戻す。"},
 { id:"bobbinSet", label:"ボビンをセット", text:"「ボビンケースをセット」を押す。実機ではボビンをケースに入れ、糸が<b>右巻き</b>になる向きで、かまふたを開けて入れる。"},
 { id:"thread", label:"上糸をかける", text:"針頭の<b>番号1〜7を順番に</b>押して上糸をかける。実機では押えと針を上げてから、本体の番号どおりに糸を通す。"},
 { id:"pullUp", label:"下糸を引き上げる", text:"「下糸を引き上げる」を押す。実機では上糸を引くと下糸が輪になって上がってくる。"},
