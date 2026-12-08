@@ -162,6 +162,45 @@ background:linear-gradient(180deg,#c0453e,#93302a); color:#ffe9e6; box-shadow:0 
 #powerLamp { width:12px; height:12px; border-radius:50%; background:#9c8f6d; border:1px solid #7a6748;}
 #powerLamp.on { background:#ff5347; box-shadow:0 0 8px #ff5347;}
 
+
+/* 上面（糸立て棒・下糸巻き装置） */
+.topFace {
+display:flex; gap:10px; align-items:flex-end; padding:10px 14px 2px;
+}
+.spoolBox { text-align:center; width:70px; }
+.spoolPin { width:4px; height:16px; background:#8a8f96; margin:0 auto; }
+.spool {
+width:34px; height:30px; margin:0 auto; border-radius:4px;
+background:repeating-linear-gradient(180deg,#c73e54 0 3px,#a92c42 3px 6px);
+border:2px solid #7c8288; box-shadow:inset 0 0 0 3px #e8ebee;
+}
+.faceLabel { font-size:9px; color:#8a7648; margin-top:3px; font-weight:700; }
+.winderBox { margin-left:auto; text-align:center; cursor:pointer; padding:4px 6px; border-radius:10px; }
+.winderBase {
+position:relative; width:120px; height:52px; margin:0 auto; border-radius:8px;
+background:linear-gradient(180deg,#e8ddc0,#cdbd8d); border:2px solid #a68e54; transition:transform .18s;
+}
+.winderBase.pushed { transform:translateX(14px); }
+.winderShaft {
+position:absolute; left:56px; top:6px; width:7px; height:40px; border-radius:3px;
+background:linear-gradient(90deg,#9aa0a6,#e8ebee,#9aa0a6);
+}
+.bobbin {
+position:absolute; left:44px; top:8px; width:30px; height:36px; border-radius:4px; overflow:hidden;
+background:#d7dbe0; border:2px solid #7c8288; display:none;
+}
+.bobbin.show { display:block; }
+.bobbinThread {
+position:absolute; left:0; right:0; bottom:0; height:0%;
+background:repeating-linear-gradient(180deg,#f3f0e6 0 2px,#d9d2ba 2px 4px);
+}
+.bobbin.spinning .bobbinThread { animation:bobspin .18s linear infinite; }
+@keyframes bobspin { from { background-position:0 0; } to { background-position:0 8px; } }
+.winderStopper {
+position:absolute; right:8px; top:16px; width:12px; height:22px; border-radius:3px;
+background:linear-gradient(180deg,#fdfaf0,#cfc096); border:2px solid #8a7648;
+}
+
 /* 布エリア */
 .bedArea { margin:10px 12px 2px;}
 .bedLabel { font-size:11px; font-weight:800; color:#5b4a22; display:flex; justify-content:space-between;}
@@ -241,6 +280,17 @@ transition:.25s; pointer-events:none; z-index:50; max-width:92vw; text-align:cen
 </div>
 </div>
 
+<div class="topFace">
+<div class="spoolBox"><div class="spoolPin"></div><div class="spool"></div><div class="faceLabel">糸立て棒</div></div>
+<div class="winderBox" id="winderBox">
+<div class="winderBase" id="winderBase">
+<div class="winderShaft"></div>
+<div class="bobbin" id="bobbinEl"><div class="bobbinThread" id="bobbinThread"></div></div>
+<div class="winderStopper"></div>
+</div>
+<div class="faceLabel">下糸巻き装置（タップで操作）</div>
+</div>
+</div>
 <div class="bodyRow">
 <div class="headArea">
 <div class="headBox" id="headBox">
@@ -299,7 +349,7 @@ transition:.25s; pointer-events:none; z-index:50; max-width:92vw; text-align:cen
 
 <div class="panel" style="margin-top:12px;">
 <div id="subControls" style="display:flex; gap:8px; flex-wrap:wrap;">
-<button class="speedBtn" id="bobbinWindBtn" style="flex:1;">下糸を巻く（長押し）</button>
+<button class="speedBtn" id="bobbinWindBtn" style="flex:1;">下糸巻きは上面の装置で</button>
 <button class="speedBtn" id="bobbinSetBtn" style="flex:1;">ボビンケースをセット</button>
 <button class="speedBtn" id="pullUpBtn" style="flex:1;">下糸を引き上げる</button>
 <button class="speedBtn" id="clearFabricBtn" style="flex:1;">布を新しくする</button>
@@ -486,23 +536,68 @@ $("bobbinState").textContent =
 (S.pulledUp? " ／ 下糸：引き上げ済み": "");
 }
 const windBtn = $("bobbinWindBtn");
-function windStart(e){
-e.preventDefault();
-if (!S.power){ toast("まず電源を入れる"); return;}
-windTimer = setInterval(()=>{
-S.bobbinWound = Math.min(1, S.bobbinWound + 0.02);
-refreshBobbin();
-if (S.bobbinWound>=1){ clearInterval(windTimer); toast("下糸が巻けた"); guideCheck("wind");}
-}, 50);
+windBtn.addEventListener("click", ()=>{
+  toast("下糸巻きは、ミシン上面の「下糸巻き装置」をタップして進める");
+  $("winderBox").classList.add("targetGlow");
+  setTimeout(()=>$("winderBox").classList.remove("targetGlow"), 1600);
+});
+
+/* 下糸巻き装置（実機の手順どおり） */
+let windInterval = null;
+function refreshWinder(){
+  $("bobbinEl").classList.toggle("show", S.windStage >= 1);
+  $("winderBase").classList.toggle("pushed", S.windStage >= 3 && S.windStage <= 5);
+  $("bobbinThread").style.height = (S.bobbinWound * 100) + "%";
+  $("bobbinEl").classList.toggle("spinning", S.windStage === 4);
 }
-function windEnd(){ clearInterval(windTimer);}
-windBtn.addEventListener("pointerdown", windStart);
-windBtn.addEventListener("pointerup", windEnd);
-windBtn.addEventListener("pointerleave", windEnd);
+$("winderBox").addEventListener("click", ()=>{
+  if (S.windStage === 0){
+    S.windStage = 1; S.windWraps = 0;
+    toast("ボビンを糸巻き軸にセットした");
+  } else if (S.windStage === 1){
+    S.windWraps++;
+    S.bobbinWound = Math.min(0.12, S.windWraps * 0.04);
+    if (S.windWraps >= 3){ S.windStage = 2; toast("糸を5〜6回巻きつけた。次は装置を右へ押す"); }
+    else toast("糸を巻きつける（" + S.windWraps + "/3）");
+  } else if (S.windStage === 2){
+    S.windStage = 3;
+    toast("下糸巻き装置を右へ押した。速度を高速にして、コントロールレバーを押すと巻き始める");
+  } else if (S.windStage === 3){
+    toast("コントロールレバーを押すと巻き始める");
+  } else if (S.windStage === 5){
+    // 満杯→左へ戻して取り出す
+    S.windStage = 0; S.bobbinWound = 1;
+    toast("下糸が巻けた。ボビンを取り出した");
+    guideCheck("wind");
+  }
+  refreshWinder(); refreshBobbin();
+});
+function startWinding(){
+  if (S.windStage !== 3 && S.windStage !== 4) return false;
+  if (S.windStage === 4){ stopWinding(false); return true; }
+  S.windStage = 4; refreshWinder();
+  toast(S.speed === "high" ? "巻き始めた" : "巻き始めた（説明書では高速がおすすめ）");
+  const rate = { low: 0.010, mid: 0.018, high: 0.032 }[S.speed];
+  windInterval = setInterval(()=>{
+    if (!S.power){ stopWinding(false); return; }
+    S.bobbinWound = Math.min(1, S.bobbinWound + rate);
+    refreshWinder(); refreshBobbin();
+    if (S.bobbinWound >= 1){
+      stopWinding(true);
+      toast("満杯になったので止まった。下糸巻き装置をタップして左へ戻す");
+    }
+  }, 60);
+  return true;
+}
+function stopWinding(full){
+  clearInterval(windInterval); windInterval = null;
+  if (S.windStage === 4) S.windStage = full ? 5 : 3;
+  refreshWinder();
+}
 
 $("bobbinSetBtn").addEventListener("click", ()=>{
 if (S.bobbinWound < 1){ toast("先に下糸を巻く"); return;}
-S.bobbinSet = true; refreshBobbin(); toast("ボビンケースをセットした（糸は右巻き）");
+S.bobbinSet = true; S.windStage = 0; refreshWinder(); refreshBobbin(); toast("ボビンケースをセットした（糸は右巻き）");
 guideCheck("bobbinSet");
 });
 $("pullUpBtn").addEventListener("click", ()=>{
@@ -644,6 +739,10 @@ const held = Date.now() - leverDownAt >= 260;
 lever.classList.remove("held");
 if (S.reversing){ S.reversing = false; refreshPower(); return;}
 if (held) return;
+  if (S.windStage === 3 || S.windStage === 4){
+    if (!S.power){ toast("電源が入っていない"); return; }
+    startWinding(); return;
+  }
 // 短く押す＝スタート／ストップ
 if (!S.power){ toast("電源が入っていない"); return;}
 if (!S.running){
@@ -673,7 +772,7 @@ return true;
 const STEP_DEFS = [
 { id:"freq", label:"周波数を50Hzに", text:"背面の<b>電源周波数切換レバー</b>を50Hzに合わせる。「背面を見る／戻す」ボタンで背面を出し、レバーを押して50側へ。青森は50Hz地域で、このミシンは出荷時60Hzだ。"},
 { id:"power", label:"電源ON", text:"赤い<b>電源</b>ボタンを押して電源を入れる。"},
-{ id:"wind", label:"下糸を巻く", text:"「下糸を巻く」ボタンを<b>長押し</b>して、ボビンに下糸を巻く（実機では高速がおすすめ）。"},
+{ id:"wind", label:"下糸を巻く", text:"ミシン<b>上面の下糸巻き装置</b>をタップして進める。①ボビンをセット ②糸を巻きつける（3回タップ） ③装置を右へ押す ④速度を<b>高速</b>にしてコントロールレバーを押す。満杯で止まったら、装置をタップして左へ戻す。"},
 { id:"bobbinSet", label:"ボビンをセット", text:"「ボビンケースをセット」を押す。実機ではボビンをケースに入れ、糸が<b>右巻き</b>になる向きで、かまふたを開けて入れる。"},
 { id:"thread", label:"上糸をかける", text:"針頭の<b>番号1〜7を順番に</b>押して上糸をかける。実機では押えと針を上げてから、本体の番号どおりに糸を通す。"},
 { id:"pullUp", label:"下糸を引き上げる", text:"「下糸を引き上げる」を押す。実機では上糸を引くと下糸が輪になって上がってくる。"},
