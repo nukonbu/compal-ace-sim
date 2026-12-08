@@ -280,6 +280,18 @@ flex:1.4; padding:11px 0; border-radius:10px; border:none; cursor:pointer; font-
 background:linear-gradient(180deg,#8a6a45,#5b4632); color:#ffe9a8; box-shadow:0 3px 0 #3d2f1f;
 }
 
+
+.wsThreadLine {
+position:absolute; left:163px; top:76px; width:252px; height:3px; border-radius:2px;
+background:#c73e54; transform:rotate(17deg); transform-origin:left center; display:none; z-index:2;
+}
+.wsThreadLine.show { display:block; }
+#wsNextBtn {
+width:100%; margin-top:8px; padding:13px 0; border-radius:10px; border:none; cursor:pointer;
+font-size:15px; font-weight:900; background:linear-gradient(180deg,#ffd968,#e0aa12); color:#5b4300;
+box-shadow:0 3px 0 #a87f08;
+}
+
 /* 布エリア */
 .bedArea { margin:10px 12px 2px;}
 .bedLabel { font-size:11px; font-weight:800; color:#5b4a22; display:flex; justify-content:space-between;}
@@ -347,9 +359,7 @@ transition:.25s; pointer-events:none; z-index:50; max-width:92vw; text-align:cen
 <div class="wsHandwheel" id="wsHandwheel"></div>
 <div class="wsSpoolPin"></div><div class="wsSpool"></div>
 <div class="wsGuide"></div>
-<svg class="wsThreadSvg" width="720" height="300" viewBox="0 0 720 300">
-<path id="wsThreadPath" d="M67,72 L163,77 L250,110 L404,150" stroke="#c73e54" stroke-width="3" fill="none" opacity="0"/>
-</svg>
+<div class="wsThreadLine" id="wsThreadLine"></div>
 <div class="wsBase" id="wsBase">
 <div class="wsShaft"></div>
 <div class="wsBobbin" id="wsBobbin"><div class="wsBobbinThread" id="wsBobbinThread"></div></div>
@@ -368,6 +378,7 @@ transition:.25s; pointer-events:none; z-index:50; max-width:92vw; text-align:cen
 <button class="speedBtnBig" data-speed="high">高速</button>
 <button id="wsStartBtn">スタート／ストップ（レバー相当）</button>
 </div>
+<button id="wsNextBtn">装置を操作する（タップと同じ）</button>
 </div>
 <div class="topPanel">
 <div class="row1">
@@ -658,7 +669,7 @@ function refreshWinder(){
   $("wsBobbinThread").style.height = (S.bobbinWound * 100) + "%";
   $("wsBobbin").classList.toggle("spinning", S.windStage === 4);
   $("wsHandwheel").classList.toggle("spinning", S.windStage === 4);
-  $("wsThreadPath").setAttribute("opacity", S.windStage >= 2 ? "0.9" : "0");
+  $("wsThreadLine").classList.toggle("show", S.windStage >= 2);
   const steps = ["ボビンをセット","糸を巻きつける","右へ押す","スタート","左へ戻す"];
   const nowIdx = [0,1,2,3,3,4][S.windStage];
   $("wsSteps").innerHTML = steps.map((t,i)=>
@@ -696,6 +707,7 @@ function winderTap(){
   refreshWinder(); refreshBobbin();
 }
 $("wsStage").addEventListener("click", winderTap);
+$("wsNextBtn").addEventListener("click", winderTap);
 
 /* 下糸巻き拡大画面 */
 function openWinder(){
