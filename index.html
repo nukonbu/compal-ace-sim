@@ -236,10 +236,10 @@ border:2px solid #7c8288; box-shadow:inset 0 0 0 4px #e8ebee;
 position:absolute; left:150px; top:64px; width:26px; height:26px; border-radius:50%;
 background:radial-gradient(circle,#fdfaf0 0 30%, #c9ced4 31% 100%); border:2px solid #8a8f96;
 }
-.wsThreadSvg { position:absolute; inset:0; pointer-events:none; }
+.wsThreadSvg { position:absolute; inset:0; pointer-events:none; z-index:1; }
 .wsBase {
 position:absolute; left:300px; top:120px; width:210px; height:110px; border-radius:12px; cursor:pointer;
-background:linear-gradient(180deg,#e8ddc0,#cdbd8d); border:3px solid #a68e54; transition:left .18s;
+background:linear-gradient(180deg,#e8ddc0,#cdbd8d); border:3px solid #a68e54; transition:left .18s; z-index:6;
 }
 .wsBase.pushed { left:344px; }
 .wsShaft {
@@ -343,7 +343,7 @@ transition:.25s; pointer-events:none; z-index:50; max-width:92vw; text-align:cen
 <div class="machine" id="machine">
 <div class="winderScreen" id="winderScreen">
 <div class="wsHead"><div class="ttl">下糸巻き装置（ミシン上面の拡大）</div><button id="wsBackBtn">本体に戻る</button></div>
-<div class="wsStage">
+<div class="wsStage" id="wsStage" style="cursor:pointer;">
 <div class="wsHandwheel" id="wsHandwheel"></div>
 <div class="wsSpoolPin"></div><div class="wsSpool"></div>
 <div class="wsGuide"></div>
@@ -695,7 +695,7 @@ function winderTap(){
   }
   refreshWinder(); refreshBobbin();
 }
-$("wsBase").addEventListener("click", winderTap);
+$("wsStage").addEventListener("click", winderTap);
 
 /* 下糸巻き拡大画面 */
 function openWinder(){
