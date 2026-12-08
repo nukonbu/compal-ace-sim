@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>コンパルエース ミシンシミュレーター | ZZ3-B765</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent;}
+html, body { margin:0; padding:0;}
+body {
+font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+background: #2b2620 radial-gradient(1200px 600px at 50% -10%, #4a4034, #2b2620);
+color:#f3ead9; min-height:100vh; padding:14px 10px 40px;
+user-select:none; -webkit-user-select:none; touch-action: manipulation;
+}
+.wrap { max-width: 760px; margin: 0 auto;}
+h1 { font-size: 20px; margin: 2px 0 2px; letter-spacing:.04em;}
+.sub { font-size:12px; color:#cbbd9d; margin-bottom:10px;}
+.tabs { display:flex; gap:8px; margin:10px 0;}
+.tab {
+flex:1; padding:10px; border-radius:10px; border:2px solid #6b5b3e; cursor:pointer;
+background:#3a332a; color:#f3ead9; font-size:15px; font-weight:700; text-align:center;
+}
+.tab.on { background:#b3872c; border-color:#e5c15c; color:#fff8e6;}
+.panel {
+background:#241f19; border:1px solid #57492f; border-radius:12px; padding:10px 12px; margin-bottom:12px;
+}
+#guideText { font-size:15px; line-height:1.65; min-height:3.2em;}
+#guideText b { color:#ffd968;}
+.steps { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px;}
+.step {
+font-size:11px; padding:4px 8px; border-radius:999px; background:#3a332a; color:#cbbd9d; border:1px solid #57492f;
+}
+.step.done { background:#3f6212; color:#e7f7c0; border-color:#65a30d;}
+.step.now { background:#b3872c; color:#fff8e6; border-color:#e5c15c; font-weight:700;}
+
+/* ===== ミシン本体 ===== */
+.stage { position:relative;}
+.machine {
+position:relative; border-radius:18px 18px 10px 10px; overflow:hidden;
+background: linear-gradient(180deg, #f6efdd 0%, #efe6cf 55%, #e3d5b4 100%);
+box-shadow: 0 14px 30px rgba(0,0,0,.5), inset 0 2px 0 #fffdf4;
+color:#33302a; padding: 0 0 10px;
+}
+/* 上面の青い模様パネル */
+.topPanel {
+background: linear-gradient(180deg, #3f74a3, #2e5a84);
+color:#eaf4ff; padding:8px 10px 7px; border-bottom:4px solid #c8a24a;
+}
+.topPanel.row1 { display:flex; align-items:center; gap:8px;}
+.brand { font-weight:900; letter-spacing:.06em; font-size:15px; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.4);}
+.brand small { display:block; font-size:9px; letter-spacing:.18em; color:#bcd7f2; font-weight:700;}
+.patWindow {
+margin-left:auto; background:#12283e; border:2px solid #9db8d2; border-radius:6px;
+min-width:118px; text-align:center; padding:3px 6px;
+}
+.patWindow.no { font-size:10px; color:#9db8d2; letter-spacing:.2em;}
+.patWindow.nm { font-size:15px; font-weight:800; color:#ffe9a8; line-height:1.15;}
+#patSelectBtn {
+border:none; cursor:pointer; border-radius:8px; padding:9px 10px; font-weight:800; font-size:12px;
+background:linear-gradient(180deg,#fdfdfd,#cfd6dd); color:#22303c; box-shadow:0 2px 0 #7c8894;
+}
+#patSelectBtn:active { transform:translateY(2px); box-shadow:none;}
+.patChart { display:flex; gap:4px; margin-top:7px;}
+.patCell {
+flex:1; background:rgba(255,255,255,.13); border:1px solid rgba(255,255,255,.25); border-radius:5px;
+padding:3px 1px 2px; text-align:center; font-size:9px; color:#dcecfb;
+}
+.patCell canvas { display:block; margin:0 auto 1px;}
+.patCell.sel { background:#ffd968; color:#5b4300; border-color:#fff0b3; font-weight:800;}
+
+.bodyRow { display:flex; gap:0;}
+/* 針まわり（左） */
+.headArea { width:186px; flex:none; position:relative; padding:10px 6px 0 12px;}
+.headBox {
+position:relative; height:150px; background:linear-gradient(180deg,#fbf6e7,#e9dec2);
+border:2px solid #b8a678; border-radius:10px; overflow:visible;
+}
+.threadPath { position:absolute; inset:0;}
+.tpoint {
+position:absolute; width:24px; height:24px; border-radius:50%; border:2px solid #8a6d1f;
+background:#fff8dd; color:#8a6d1f; font-size:12px; font-weight:900; text-align:center; line-height:20px;
+cursor:pointer; z-index:5;
+}
+.tpoint.done { background:#65a30d; border-color:#3f6212; color:#fff;}
+.tpoint.next { animation:pulse 1s infinite; background:#ffd968;}
+@keyframes pulse { 0%,100%{ box-shadow:0 0 0 0 rgba(255,190,40,.75);} 50%{ box-shadow:0 0 0 8px rgba(255,190,40,0);}}
+.needleBar {
+position:absolute; left:86px; top:26px; width:8px; height:74px; border-radius:4px;
+background:linear-gradient(90deg,#9aa0a6,#e8ebee,#9aa0a6); z-index:3;
+}
+.needle {
+position:absolute; left:89px; top:96px; width:2px; height:34px; background:#6b7280; z-index:3;
+}
+.foot {
+position:absolute; left:70px; top:126px; width:42px; height:10px; border-radius:3px;
+background:linear-gradient(180deg,#d7dbe0,#a7adb5); border:1px solid #7c8288; z-index:3;
+}
+#ctrlLever {
+position:absolute; left:-4px; top:34px; width:16px; height:86px; border-radius:8px; z-index:6; cursor:pointer;
+background:linear-gradient(90deg,#5b4632,#8a6a45,#5b4632); border:2px solid #3d2f1f;
+box-shadow:0 3px 6px rgba(0,0,0,.35);
+}
+#ctrlLever::after {
+content:"コントロールレバー"; position:absolute; left:20px; top:30px; width:110px;
+font-size:9px; color:#7a6748; letter-spacing:.05em;
+}
+#ctrlLever.held { background:linear-gradient(90deg,#8a6d1f,#ffd968,#8a6d1f);}
+.headLabel { font-size:9px; color:#8a7648; margin-top:4px; line-height:1.5;}
+
+/* 操作パネル（右） */
+.ctrlArea { flex:1; padding:12px 12px 0 4px;}
+.dials { display:flex; gap:10px; align-items:flex-start;}
+.dialBox { flex:1; text-align:center;}
+.dialLabel { font-size:11px; font-weight:800; color:#5b4a22; margin-bottom:4px;}
+.dialWrap { position:relative; width:104px; height:104px; margin:0 auto;}
+.dial {
+position:absolute; inset:0; border-radius:50%; cursor:pointer;
+background: radial-gradient(circle at 35% 30%, #fdfaf0, #e8ddc0 60%, #cdbd8d);
+border:3px solid #a68e54; box-shadow:0 4px 8px rgba(0,0,0,.25), inset 0 -6px 10px rgba(120,95,40,.25);
+}
+.dial.pointer {
+position:absolute; left:50%; top:6px; width:6px; height:30px; margin-left:-3px; border-radius:3px; background:#b3261e;
+}
+.dialScale { position:absolute; inset:-14px; pointer-events:none;}
+.dialScale span {
+position:absolute; font-size:11px; font-weight:800; color:#5b4a22; transform:translate(-50%,-50%);
+}
+.dialVal { margin-top:16px; font-size:12px; font-weight:800; color:#33302a;}
+.dialBtns { display:flex; gap:6px; justify-content:center; margin-top:4px;}
+.miniBtn {
+border:2px solid #a68e54; background:#fdfaf0; color:#5b4a22; border-radius:8px;
+width:38px; height:30px; font-size:16px; font-weight:900; cursor:pointer;
+}
+.miniBtn:active { background:#ffd968;}
+.stopLeverBox { width:86px; flex:none; text-align:center;}
+.stopLeverLabel { font-size:11px; font-weight:800; color:#5b4a22; margin-bottom:4px;}
+#stopLever {
+position:relative; width:44px; height:104px; margin:0 auto; border-radius:10px; cursor:pointer;
+background:linear-gradient(180deg,#e8ddc0,#cdbd8d); border:3px solid #a68e54;
+}
+#stopLever.knob {
+position:absolute; left:4px; right:4px; height:34px; border-radius:7px;
+background:linear-gradient(180deg,#fdfaf0,#d9c998);
+border:2px solid #8a7648; transition:top.15s;
+}
+.stopLeverBox.marks { font-size:9px; color:#5b4a22; line-height:1.4; margin-top:16px; font-weight:700;}
+.btnRow { display:flex; gap:8px; margin-top:14px;}
+.speedBtn {
+flex:1; padding:12px 0; border-radius:10px; border:none; cursor:pointer; font-size:15px; font-weight:900;
+background:linear-gradient(180deg,#4d7ca8,#2e5a84); color:#eaf4ff; box-shadow:0 3px 0 #1d3c59;
+}
+.speedBtn:active { transform:translateY(2px); box-shadow:none;}
+.speedBtn.on { background:linear-gradient(180deg,#ffd968,#e0aa12); color:#5b4300; box-shadow:0 3px 0 #a87f08;}
+#powerBtn {
+width:86px; flex:none; padding:12px 0; border-radius:10px; border:none; cursor:pointer; font-size:15px; font-weight:900;
+background:linear-gradient(180deg,#c0453e,#93302a); color:#ffe9e6; box-shadow:0 3px 0 #5f1d19;
+}
+#powerBtn:active { transform:translateY(2px); box-shadow:none;}
+#powerBtn.on { background:linear-gradient(180deg,#e0564d,#b3261e); outline:3px solid #ffb3ab;}
+.lampRow { display:flex; align-items:center; gap:6px; margin-top:8px; font-size:11px; color:#5b4a22; font-weight:700;}
+#powerLamp { width:12px; height:12px; border-radius:50%; background:#9c8f6d; border:1px solid #7a6748;}
+#powerLamp.on { background:#ff5347; box-shadow:0 0 8px #ff5347;}
+
+/* 布エリア */
+.bedArea { margin:10px 12px 2px;}
+.bedLabel { font-size:11px; font-weight:800; color:#5b4a22; display:flex; justify-content:space-between;}
+.bedLabel button {
+border:2px solid #a68e54; background:#fdfaf0; color:#5b4a22; border-radius:8px; padding:3px 10px;
+font-size:11px; font-weight:800; cursor:pointer;
+}
+#fabricCanvas {
+width:100%; height:190px; display:block; margin-top:5px; border-radius:8px;
+background:#fdfdf8; border:2px solid #b8a678; touch-action:none; cursor:grab;
+}
+.hint { font-size:11px; color:#8a7648; margin-top:4px;}
+
+/* 背面 */
+.backPanel {
+display:none; margin:10px 12px; border:2px dashed #a68e54; border-radius:10px; padding:10px 12px;
+background:#e9dec2; color:#33302a;
+}
+.backPanel.show { display:block;}
+.freqRow { display:flex; align-items:center; gap:12px; flex-wrap:wrap;}
+#freqLever {
+position:relative; width:130px; height:44px; border-radius:8px; cursor:pointer;
+background:linear-gradient(180deg,#d9c998,#b8a678); border:3px solid #8a7648;
+}
+#freqLever.knob {
+position:absolute; top:4px; width:52px; height:30px; border-radius:6px;
+background:linear-gradient(180deg,#fdfaf0,#cfc096); border:2px solid #8a7648; transition:left.15s;
+}
+.freqRow.fl { font-size:13px; font-weight:900; color:#5b4a22;}
+.target { outline:4px solid rgba(255,170,0,.0);}
+.targetGlow { animation:glow 1.1s infinite; border-radius:10px;}
+@keyframes glow { 0%,100%{ box-shadow:0 0 0 0 rgba(255,170,0,.0);} 50%{ box-shadow:0 0 0 6px rgba(255,170,0,.55);}}
+
+.toast {
+position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(20px); opacity:0;
+background:#111; color:#ffe9a8; padding:10px 18px; border-radius:999px; font-size:14px; font-weight:700;
+transition:.25s; pointer-events:none; z-index:50; max-width:92vw; text-align:center;
+}
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0);}
+.refs { font-size:12px; color:#cbbd9d; line-height:1.9; margin-top:14px;}
+.refs a { color:#ffd968;}
+.bigClear { font-size:17px; color:#ffd968; font-weight:900;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>コンパルエース ミシンシミュレーター</h1>
+<div class="sub">ブラザー 電子ミシン COMPAL ACE（ZZ3-B765）をもとにした操作練習ゲーム。説明書と公式動画の手順どおりに進める。</div>
+
+<div class="tabs">
+<div class="tab on" id="tabGuide">練習シミュレーション</div>
+<div class="tab" id="tabFree">フリー縫い</div>
+</div>
+
+<div class="panel">
+<div id="guideText"></div>
+<div class="steps" id="stepChips"></div>
+</div>
+
+<div class="stage">
+<div class="machine" id="machine">
+<div class="topPanel">
+<div class="row1">
+<div class="brand">BROTHER<small>COMPAL ACE ・ ZZ3-B765</small></div>
+<div class="patWindow"><div class="no">AUTOMATIC SELECTOR</div><div class="nm" id="patName">直線縫い</div></div>
+<button id="patSelectBtn">模様選択<br>スイッチ</button>
+</div>
+<div class="patChart" id="patChart"></div>
+</div>
+
+<div class="backPanel" id="backPanel">
+<div class="freqRow">
+<span class="fl">電源周波数切換レバー</span>
+<div id="freqLever"><div class="knob" id="freqKnob"></div></div>
+<span class="fl" id="freqVal">60Hz</span>
+<span style="font-size:11px;">青森は50Hz地域。使う前に50側へ。</span>
+</div>
+</div>
+
+<div class="bodyRow">
+<div class="headArea">
+<div class="headBox" id="headBox">
+<div class="threadPath" id="threadPath"></div>
+<div id="ctrlLever" title="コントロールレバー"></div>
+<div class="needleBar" id="needleBar"></div>
+<div class="needle" id="needle"></div>
+<div class="foot"></div>
+</div>
+<div class="headLabel">コントロールレバー：1回押す＝スタート／ストップ、押し下げ続ける＝返し縫い</div>
+</div>
+
+<div class="ctrlArea">
+<div class="dials">
+<div class="dialBox">
+<div class="dialLabel">ジグザグの振り幅</div>
+<div class="dialWrap">
+<div class="dialScale" id="scaleWidth"></div>
+<div class="dial" id="dialWidth"><div class="pointer"></div></div>
+</div>
+<div class="dialVal" id="valWidth">0</div>
+<div class="dialBtns"><button class="miniBtn" data-d="width" data-s="-1">−</button><button class="miniBtn" data-d="width" data-s="1">＋</button></div>
+</div>
+<div class="stopLeverBox">
+<div class="stopLeverLabel">針停止</div>
+<div id="stopLever"><div class="knob" id="stopKnob"></div></div>
+<div class="marks">▲上で止まる<br>▼下で止まる</div>
+</div>
+<div class="dialBox">
+<div class="dialLabel">縫い目の長さ</div>
+<div class="dialWrap">
+<div class="dialScale" id="scaleLen"></div>
+<div class="dial" id="dialLen"><div class="pointer"></div></div>
+</div>
+<div class="dialVal" id="valLen">2</div>
+<div class="dialBtns"><button class="miniBtn" data-d="len" data-s="-1">−</button><button class="miniBtn" data-d="len" data-s="1">＋</button></div>
+</div>
+</div>
+<div class="btnRow">
+<button class="speedBtn" data-speed="low">低速</button>
+<button class="speedBtn on" data-speed="mid">中速</button>
+<button class="speedBtn" data-speed="high">高速</button>
+<button id="powerBtn">電源</button>
+</div>
+<div class="lampRow"><span id="powerLamp"></span><span id="statusText">電源が入っていない</span></div>
+</div>
+</div>
+
+<div class="bedArea">
+<div class="bedLabel"><span>縫う場所（布）</span><button id="backViewBtn">背面を見る／戻す</button></div>
+<canvas id="fabricCanvas" width="700" height="190"></canvas>
+<div class="hint">フリー縫いでは、布をドラッグすると左右に動かせる（カーブも縫える）。縫い目ボタン類は実機の並びに合わせてある。</div>
+</div>
+</div>
+</div>
+
+<div class="panel" style="margin-top:12px;">
+<div id="subControls" style="display:flex; gap:8px; flex-wrap:wrap;">
+<button class="speedBtn" id="bobbinWindBtn" style="flex:1;">下糸を巻く（長押し）</button>
+<button class="speedBtn" id="bobbinSetBtn" style="flex:1;">ボビンケースをセット</button>
+<button class="speedBtn" id="pullUpBtn" style="flex:1;">下糸を引き上げる</button>
+<button class="speedBtn" id="clearFabricBtn" style="flex:1;">布を新しくする</button>
+</div>
+<div id="bobbinState" style="margin-top:8px; font-size:13px; color:#cbbd9d;">下糸：まだ巻いていない ／ ボビンケース：未セット ／ 上糸：未</div>
+</div>
+
+<div class="refs">
+参考：<a href="https://support.brother.co.jp/j/b/sp/manualtop.aspx?c=jp&lang=ja&prod=hf_zz3_b765jp" target="_blank" rel="noopener">ブラザー公式 ZZ3-B765 取扱説明書</a>／
+<a href="https://faq.brother.co.jp/app/answers/detail/a_id/2444" target="_blank" rel="noopener">ブラザー公式 使い方説明動画</a><br>
+これは練習用のシミュレーター。本物のミシンの代わりにはならないので、実機では説明書を確認してから使うこと。
+</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============ 状態 ============ */
+const S = {
+mode: "guide", // guide | free
+power: false,
+freq: 60, // 初期は60Hz（出荷状態）
+backView: false,
+speed: "mid", // low | mid | high
+needleStopUp: true,
+pattern: 0, // 模様index
+widthIdx: 0, // 振り幅ダイヤル index
+lenIdx: 3, // 長さダイヤル index（初期2）
+bobbinWound: 0, // 0..1
+bobbinSet: false,
+threadStep: 0, // 上糸かけ進行 0..7
+pulledUp: false,
+running: false,
+reversing: false,
+step: 0, // 練習ステップ
+stepSew: null, // 縫い工程の記録
+finished: false,
+};
+const WIDTHS = [0,1,2,3,4,5];
+const LENS = ["0","F","1","2","3","4"];
+const LEN_VAL = {"0":0,"F":0.6,"1":1,"2":2,"3":3,"4":4};
+const PATTERNS = [
+{ name:"直線縫い", w:0, l:"2", kind:"straight"},
+{ name:"ジグザグ", w:3, l:"2", kind:"zigzag"},
+{ name:"三重縫い", w:0, l:"3", kind:"triple"},
+{ name:"たち目かがり", w:5, l:"2", kind:"overlock"},
+{ name:"まつり縫い", w:3, l:"3", kind:"blind"},
+{ name:"スカラップ", w:5, l:"F", kind:"scallop"},
+{ name:"伸縮縫い", w:4, l:"3", kind:"stretch"},
+{ name:"飾り縫い", w:5, l:"F", kind:"decor"},
+];
+const SPEEDS = { low: 55, mid: 110, high: 190}; // stitches/min相当の間隔係数
+
+const $ = (id) => document.getElementById(id);
+const toastEl = $("toast");
+let toastTimer = null;
+function toast(msg, ms=2200){
+toastEl.textContent = msg; toastEl.classList.add("show");
+clearTimeout(toastTimer); toastTimer = setTimeout(()=>toastEl.classList.remove("show"), ms);
+}
+
+/* ============ 模様チャート ============ */
+function drawPatIcon(cv, kind){
+const c = cv.getContext("2d"); c.clearRect(0,0,cv.width,cv.height);
+c.strokeStyle = "#fff"; c.lineWidth = 1.6; c.beginPath();
+const W = cv.width, H = cv.height, mid = H/2;
+if (kind==="straight"){ c.moveTo(2,mid); c.lineTo(W-2,mid);}
+else if (kind==="zigzag"||kind==="overlock"){ for(let x=2;x<=W-2;x+=5){ c.lineTo(x, (Math.round((x-2)/5)%2? 3:H-3));}}
+else if (kind==="triple"){ for(let i=0;i<3;i++){ c.moveTo(2,mid-3+i*3); c.lineTo(W-2,mid-3+i*3);}}
+else if (kind==="blind"){ c.moveTo(2,mid); c.lineTo(W*0.45,mid); c.lineTo(W*0.6,3); c.lineTo(W*0.75,H-3); c.lineTo(W-2,mid);}
+else if (kind==="scallop"){ for(let x=2;x<W-2;x+=8){ c.arc(x+4,mid,4,Math.PI,0);}}
+else if (kind==="stretch"){ for(let x=2;x<=W-2;x+=6){ c.lineTo(x,(Math.round((x-2)/6)%2?4:H-4));} c.moveTo(2,mid); c.lineTo(W-2,mid);}
+else { for(let x=4;x<W;x+=9){ c.moveTo(x,3); c.lineTo(x,H-3);}}
+c.stroke();
+}
+function buildPatChart(){
+const chart = $("patChart"); chart.innerHTML = "";
+PATTERNS.forEach((p,i)=>{
+const d = document.createElement("div"); d.className = "patCell" + (i===S.pattern?" sel":"");
+const cv = document.createElement("canvas"); cv.width=44; cv.height=14;
+drawPatIcon(cv, p.kind);
+d.appendChild(cv);
+const t = document.createElement("div"); t.textContent = (i+1)+"."+p.name; d.appendChild(t);
+chart.appendChild(d);
+});
+$("patName").textContent = PATTERNS[S.pattern].name;
+}
+function setPattern(i, silent){
+S.pattern = (i + PATTERNS.length) % PATTERNS.length;
+const p = PATTERNS[S.pattern];
+// AUTOMATIC SELECTOR：模様に合わせてダイヤルが自動で決まる
+S.widthIdx = WIDTHS.indexOf(p.w); S.lenIdx = LENS.indexOf(p.l);
+refreshDials(); buildPatChart();
+if (!silent) toast("模様：" + p.name + "（振り幅と長さは自動で設定された）");
+guideCheck("pattern");
+}
+
+/* ============ ダイヤル ============ */
+function dialAngle(idx, total){ return -135 + (270 * idx/(total-1));}
+function buildScale(el, values){
+el.innerHTML = "";
+values.forEach((v,i)=>{
+const a = dialAngle(i, values.length) * Math.PI/180;
+const r = 66, cx = 66, cy = 66;
+const s = document.createElement("span");
+s.style.left = (cx + r*Math.sin(a)) + "px";
+s.style.top = (cy - r*Math.cos(a)) + "px";
+s.textContent = v; el.appendChild(s);
+});
+}
+function refreshDials(){
+$("dialWidth").style.transform = "rotate(" + dialAngle(S.widthIdx, WIDTHS.length) + "deg)";
+$("dialLen").style.transform = "rotate(" + dialAngle(S.lenIdx, LENS.length) + "deg)";
+$("valWidth").textContent = "振り幅 " + WIDTHS[S.widthIdx];
+$("valLen").textContent = "長さ " + LENS[S.lenIdx];
+}
+function turnDial(which, dir){
+if (which==="width"){ S.widthIdx = Math.min(WIDTHS.length-1, Math.max(0, S.widthIdx+dir));}
+else { S.lenIdx = Math.min(LENS.length-1, Math.max(0, S.lenIdx+dir));}
+refreshDials(); guideCheck("dial");
+}
+document.querySelectorAll(".miniBtn").forEach(b=>{
+b.addEventListener("click", ()=> turnDial(b.dataset.d, parseInt(b.dataset.s,10)));
+});
+$("dialWidth").addEventListener("click", ()=> turnDial("width", 1));
+$("dialLen").addEventListener("click", ()=> turnDial("len", 1));
+
+/* ============ 針停止レバー ============ */
+function refreshStopLever(){ $("stopKnob").style.top = S.needleStopUp? "4px": "62px";}
+$("stopLever").addEventListener("click", ()=>{
+if (S.running){ toast("針が止まっている時だけ切り替える"); return;}
+S.needleStopUp =!S.needleStopUp; refreshStopLever();
+toast(S.needleStopUp? "針は上で止まる": "針は下で止まる");
+guideCheck("stopLever");
+});
+
+/* ============ 電源・速度 ============ */
+function refreshPower(){
+$("powerBtn").classList.toggle("on", S.power);
+$("powerLamp").classList.toggle("on", S.power);
+$("statusText").textContent =!S.power? "電源が入っていない"
+: S.running? (S.reversing? "返し縫い中…": "縫っている…")
+: "電源ON（コントロールレバーでスタート）";
+}
+$("powerBtn").addEventListener("click", ()=>{
+S.power =!S.power;
+if (!S.power){ S.running = false; S.reversing = false;}
+refreshPower(); guideCheck("power");
+toast(S.power? "電源ON": "電源OFF");
+});
+document.querySelectorAll(".speedBtn[data-speed]").forEach(b=>{
+b.addEventListener("click", ()=>{
+S.speed = b.dataset.speed;
+document.querySelectorAll(".speedBtn[data-speed]").forEach(x=>x.classList.toggle("on", x===b));
+toast("速度：" + b.textContent);
+});
+});
+
+/* ============ 周波数レバー・背面 ============ */
+function refreshFreq(){
+$("freqKnob").style.left = S.freq===50? "6px": "68px";
+$("freqVal").textContent = S.freq + "Hz";
+}
+$("freqLever").addEventListener("click", ()=>{
+S.freq = S.freq===50? 60: 50; refreshFreq();
+toast("周波数切換レバー：" + S.freq + "Hz");
+guideCheck("freq");
+});
+$("backViewBtn").addEventListener("click", ()=>{
+S.backView =!S.backView;
+$("backPanel").classList.toggle("show", S.backView);
+});
+
+/* ============ 模様選択 ============ */
+$("patSelectBtn").addEventListener("click", ()=> setPattern(S.pattern+1));
+
+/* ============ 下糸まわり ============ */
+let windTimer = null;
+function refreshBobbin(){
+$("bobbinState").textContent =
+"下糸：" + (S.bobbinWound>=1? "巻けた": S.bobbinWound>0? "巻き途中 " + Math.round(S.bobbinWound*100) + "%": "まだ巻いていない") +
+" ／ ボビンケース：" + (S.bobbinSet? "セット済み": "未セット") +
+" ／ 上糸：" + (S.threadStep>=7? "かけた": S.threadStep>0? "途中 " + S.threadStep + "/7": "未") +
+(S.pulledUp? " ／ 下糸：引き上げ済み": "");
+}
+const windBtn = $("bobbinWindBtn");
+function windStart(e){
+e.preventDefault();
+if (!S.power){ toast("まず電源を入れる"); return;}
+windTimer = setInterval(()=>{
+S.bobbinWound = Math.min(1, S.bobbinWound + 0.02);
+refreshBobbin();
+if (S.bobbinWound>=1){ clearInterval(windTimer); toast("下糸が巻けた"); guideCheck("wind");}
+}, 50);
+}
+function windEnd(){ clearInterval(windTimer);}
+windBtn.addEventListener("pointerdown", windStart);
+windBtn.addEventListener("pointerup", windEnd);
+windBtn.addEventListener("pointerleave", windEnd);
+
+$("bobbinSetBtn").addEventListener("click", ()=>{
+if (S.bobbinWound < 1){ toast("先に下糸を巻く"); return;}
+S.bobbinSet = true; refreshBobbin(); toast("ボビンケースをセットした（糸は右巻き）");
+guideCheck("bobbinSet");
+});
+$("pullUpBtn").addEventListener("click", ()=>{
+if (!S.bobbinSet){ toast("ボビンケースが入っていない"); return;}
+if (S.threadStep < 7){ toast("先に上糸をかける"); return;}
+S.pulledUp = true; refreshBobbin(); toast("下糸を引き上げた");
+guideCheck("pullUp");
+});
+
+/* ============ 上糸かけ ============ */
+const TPOS = [ // 針頭まわりの糸道（番号順）
+{x:120,y:8},{x:150,y:44},{x:118,y:74},{x:52,y:64},{x:44,y:104},{x:96,y:88},{x:88,y:118}
+];
+function buildThreadPoints(){
+const box = $("threadPath"); box.innerHTML = "";
+TPOS.forEach((p,i)=>{
+const d = document.createElement("div");
+d.className = "tpoint" + (i < S.threadStep? " done": i===S.threadStep? " next": "");
+d.style.left = p.x + "px"; d.style.top = p.y + "px"; d.textContent = i+1;
+d.addEventListener("click", ()=>{
+if (i === S.threadStep){
+S.threadStep++; buildThreadPoints(); refreshBobbin();
+if (S.threadStep>=7){ toast("上糸がかかった"); guideCheck("thread");}
+} else if (i > S.threadStep){
+toast("順番が違う。" + (S.threadStep+1) + "番から");
+}
+});
+box.appendChild(d);
+});
+}
+
+/* ============ 布と縫い ============ */
+const cv = $("fabricCanvas"), cx2 = cv.getContext("2d");
+let stitches = []; // {x,y} 布座標の針落ち点
+let fabricX = 0, fabricY = 0; // 布のずらし量
+let phase = 0; // 模様の位相
+let lastStitchAt = 0, needleAnim = 0;
+const NEEDLE_X = 350; // 画面上の針位置（布座標へ変換）
+function resetFabric(){
+stitches = []; fabricX = 0; fabricY = 0; phase = 0;
+S.stepSew = { revStart:false, straight:false, revEnd:false, len:0};
+drawFabric();
+}
+$("clearFabricBtn").addEventListener("click", ()=>{ resetFabric(); toast("新しい布にした");});
+
+function drawFabric(){
+cx2.clearRect(0,0,cv.width,cv.height);
+// 布の格子（ずらし確認用）
+cx2.strokeStyle = "#e5e0cf"; cx2.lineWidth = 1;
+for (let x = (fabricX % 35); x < cv.width; x += 35){ cx2.beginPath(); cx2.moveTo(x,0); cx2.lineTo(x,cv.height); cx2.stroke();}
+for (let y = (fabricY % 35); y < cv.height; y += 35){ cx2.beginPath(); cx2.moveTo(0,y); cx2.lineTo(cv.width,y); cx2.stroke();}
+// 針位置ガイド
+cx2.strokeStyle = "rgba(179,38,30,.35)"; cx2.setLineDash([4,4]);
+cx2.beginPath(); cx2.moveTo(NEEDLE_X,0); cx2.lineTo(NEEDLE_X,cv.height); cx2.stroke(); cx2.setLineDash([]);
+// 縫い目
+if (stitches.length > 1){
+cx2.strokeStyle = "#b3261e"; cx2.lineWidth = 2.4; cx2.beginPath();
+stitches.forEach((p,i)=>{
+const sx = p.x + fabricX, sy = p.y + fabricY;
+if (i===0) cx2.moveTo(sx,sy); else cx2.lineTo(sx,sy);
+});
+cx2.stroke();
+cx2.fillStyle = "#7f1d1d";
+stitches.forEach(p=>{ cx2.beginPath(); cx2.arc(p.x+fabricX, p.y+fabricY, 1.6, 0, 7); cx2.fill();});
+}
+}
+/* 布ドラッグ（フリー縫いのカーブ用） */
+let dragging = false, dragLastX = 0;
+cv.addEventListener("pointerdown", (e)=>{ dragging = true; dragLastX = e.clientX; cv.setPointerCapture(e.pointerId);});
+cv.addEventListener("pointermove", (e)=>{
+if (!dragging) return;
+const dx = (e.clientX - dragLastX) * (cv.width / cv.clientWidth);
+dragLastX = e.clientX;
+fabricX = Math.max(-260, Math.min(260, fabricX + dx));
+drawFabric();
+});
+cv.addEventListener("pointerup", ()=> dragging = false);
+
+function stitchInterval(){ return 60000 / SPEEDS[S.speed] / 6;} // 見た目の速さ調整
+function patternOffset(){
+const w = WIDTHS[S.widthIdx] * 3.2, kind = PATTERNS[S.pattern].kind;
+phase++;
+switch(kind){
+case "straight": return 0;
+case "zigzag": case "overlock": return (phase % 2 === 0)? -w/2: w/2;
+case "triple": return 0;
+case "blind": { const m = phase % 6; return m<4? -w/2: (m===4? w/2: -w/2);}
+case "scallop": return Math.sin(phase * 0.9) * w/2;
+case "stretch": return (phase % 2 === 0)? -w/2: w/2;
+case "decor": return Math.sin(phase * 1.7) * w/2;
+default: return 0;
+}
+}
+function sewLoop(ts){
+if (S.running){
+needleAnim += 0.55;
+const off = Math.abs(Math.sin(needleAnim)) * 14;
+$("needleBar").style.transform = "translateY(" + off + "px)";
+$("needle").style.transform = "translateY(" + off + "px)";
+if (ts - lastStitchAt >= stitchInterval()){
+lastStitchAt = ts;
+const lenPx = Math.max(2, LEN_VAL[LENS[S.lenIdx]] * 4.2);
+const dir = S.reversing? -1: 1;
+// 三重縫いは行ったり来たり
+let feed = lenPx * dir;
+if (PATTERNS[S.pattern].kind === "triple"){ const m = phase % 4; feed = (m===3? -lenPx: lenPx) * dir;}
+fabricY -= feed; // 布が手前に送られる見た目
+const fx = NEEDLE_X - fabricX + patternOffset();
+const fy = 26 - fabricY;
+stitches.push({x: fx, y: fy});
+if (S.stepSew){
+S.stepSew.len += Math.abs(feed);
+if (S.reversing && S.stepSew.len < 60) S.stepSew.revStart = true;
+if (!S.reversing && S.stepSew.len > 30) S.stepSew.straight = true;
+if (S.reversing && S.stepSew.straight) S.stepSew.revEnd = true;
+}
+drawFabric();
+}
+} else {
+$("needleBar").style.transform = "translateY(" + (S.needleStopUp? 0: 14) + "px)";
+$("needle").style.transform = "translateY(" + (S.needleStopUp? 0: 14) + "px)";
+}
+requestAnimationFrame(sewLoop);
+}
+
+/* ============ コントロールレバー ============ */
+const lever = $("ctrlLever");
+let leverDownAt = 0, leverHoldTimer = null, leverWasRunning = false;
+lever.addEventListener("pointerdown", (e)=>{
+e.preventDefault();
+leverDownAt = Date.now(); leverWasRunning = S.running;
+leverHoldTimer = setTimeout(()=>{
+if (S.running){ S.reversing = true; lever.classList.add("held"); refreshPower();}
+}, 260);
+});
+lever.addEventListener("pointerup", ()=>{
+clearTimeout(leverHoldTimer);
+const held = Date.now() - leverDownAt >= 260;
+lever.classList.remove("held");
+if (S.reversing){ S.reversing = false; refreshPower(); return;}
+if (held) return;
+// 短く押す＝スタート／ストップ
+if (!S.power){ toast("電源が入っていない"); return;}
+if (!S.running){
+if (!canSew()) return;
+S.running = true; lastStitchAt = performance.now();
+toast("スタート");
+} else {
+S.running = false;
+toast("ストップ（針は" + (S.needleStopUp? "上": "下") + "で止まった）");
+guideCheck("sewDone");
+}
+refreshPower();
+});
+lever.addEventListener("pointerleave", ()=>{
+clearTimeout(leverHoldTimer);
+if (S.reversing){ S.reversing = false; lever.classList.remove("held"); refreshPower();}
+});
+function canSew(){
+if (!S.bobbinSet){ toast("ボビンケースが入っていない"); return false;}
+if (S.threadStep < 7){ toast("上糸がかかっていない"); return false;}
+if (!S.pulledUp){ toast("下糸を引き上げてから縫う"); return false;}
+if (S.freq!== 50){ toast("周波数が" + S.freq + "Hzのままだ。背面のレバーを50に"); return false;}
+return true;
+}
+
+/* ============ 練習モード ============ */
+const STEP_DEFS = [
+{ id:"freq", label:"周波数を50Hzに", text:"背面の<b>電源周波数切換レバー</b>を50Hzに合わせる。「背面を見る／戻す」ボタンで背面を出し、レバーを押して50側へ。青森は50Hz地域で、このミシンは出荷時60Hzだ。"},
+{ id:"power", label:"電源ON", text:"赤い<b>電源</b>ボタンを押して電源を入れる。"},
+{ id:"wind", label:"下糸を巻く", text:"「下糸を巻く」ボタンを<b>長押し</b>して、ボビンに下糸を巻く（実機では高速がおすすめ）。"},
+{ id:"bobbinSet", label:"ボビンをセット", text:"「ボビンケースをセット」を押す。実機ではボビンをケースに入れ、糸が<b>右巻き</b>になる向きで、かまふたを開けて入れる。"},
+{ id:"thread", label:"上糸をかける", text:"針頭の<b>番号1〜7を順番に</b>押して上糸をかける。実機では押えと針を上げてから、本体の番号どおりに糸を通す。"},
+{ id:"pullUp", label:"下糸を引き上げる", text:"「下糸を引き上げる」を押す。実機では上糸を引くと下糸が輪になって上がってくる。"},
+{ id:"settings", label:"模様とダイヤル", text:"模様選択スイッチで<b>直線縫い</b>にし、<b>針停止レバーを上</b>にする。直線では振り幅0・長さ2が自動で選ばれる。"},
+{ id:"sew", label:"縫う", text:"コントロールレバーを<b>長押しで返し縫い</b>→はなして<b>まっすぐ縫う</b>→最後にもう一度<b>長押しで返し縫い</b>→レバーを<b>短く押してストップ</b>。これで1本縫える。"},
+];
+function renderGuide(){
+const chips = $("stepChips"); chips.innerHTML = "";
+STEP_DEFS.forEach((d,i)=>{
+const s = document.createElement("span");
+s.className = "step" + (i < S.step? " done": i===S.step? " now": "");
+s.textContent = (i+1) + ". " + d.label; chips.appendChild(s);
+});
+if (S.mode === "free"){
+$("guideText").innerHTML = "フリー縫い：電源を入れて準備ができたら、模様・速度・ダイヤルを自由に変えて縫える。布はドラッグで左右に動く。コントロールレバー長押しで返し縫い。";
+return;
+}
+if (S.finished){
+$("guideText").innerHTML = "<span class='bigClear'>練習クリア。</span> 直線縫い1本が縫えた。次は「フリー縫い」でジグザグや飾り縫いを試せる。実機でも手順は同じだ。";
+return;
+}
+$("guideText").innerHTML = STEP_DEFS[S.step].text;
+highlightTarget();
+}
+function highlightTarget(){
+document.querySelectorAll(".targetGlow").forEach(e=>e.classList.remove("targetGlow"));
+if (S.mode!=="guide" || S.finished) return;
+const id = STEP_DEFS[S.step].id;
+const map = { freq:"backPanel", power:"powerBtn", wind:"bobbinWindBtn", bobbinSet:"bobbinSetBtn",
+thread:"headBox", pullUp:"pullUpBtn", settings:"patSelectBtn", sew:"ctrlLever"};
+const el = $(map[id]); if (el) el.classList.add("targetGlow");
+if (id==="freq" &&!S.backView){ /* 背面ボタンも光らせる */ $("backViewBtn").classList.add("targetGlow");}
+}
+function guideCheck(kind){
+if (S.mode!== "guide" || S.finished) return;
+const cur = STEP_DEFS[S.step].id;
+const ok =
+(cur==="freq" && kind==="freq" && S.freq===50) ||
+(cur==="power" && kind==="power" && S.power) ||
+(cur==="wind" && kind==="wind") ||
+(cur==="bobbinSet" && kind==="bobbinSet") ||
+(cur==="thread" && kind==="thread") ||
+(cur==="pullUp" && kind==="pullUp") ||
+(cur==="settings" && (kind==="pattern"||kind==="stopLever"||kind==="dial") && S.pattern===0 && S.needleStopUp) ||
+(cur==="sew" && kind==="sewDone" && S.stepSew && S.stepSew.revStart && S.stepSew.straight && S.stepSew.revEnd);
+if (ok){
+S.step++;
+if (S.step >= STEP_DEFS.length){ S.finished = true; toast("練習クリア！", 3200);}
+else toast("できた。次の手順へ", 1600);
+renderGuide();
+} else {
+renderGuide();
+}
+}
+
+/* ============ モード切替 ============ */
+$("tabGuide").addEventListener("click", ()=>{
+S.mode = "guide";
+$("tabGuide").classList.add("on"); $("tabFree").classList.remove("on"); renderGuide();
+});
+$("tabFree").addEventListener("click", ()=>{
+S.mode = "free";
+$("tabFree").classList.add("on"); $("tabGuide").classList.remove("on"); renderGuide();
+});
+
+/* ============ 初期化 ============ */
+buildScale($("scaleWidth"), WIDTHS);
+buildScale($("scaleLen"), LENS);
+buildPatChart(); refreshDials(); refreshStopLever(); refreshFreq(); refreshPower(); refreshBobbin();
+buildThreadPoints(); resetFabric(); renderGuide();
+requestAnimationFrame(sewLoop);
+</script>
+</body>
+</html>
