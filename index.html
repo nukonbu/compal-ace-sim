@@ -834,8 +834,8 @@ const sx = p.x + fabricX, sy = p.y + fabricY;
 if (i===0) cx2.moveTo(sx,sy); else cx2.lineTo(sx,sy);
 });
 cx2.stroke();
-cx2.fillStyle = "#7f1d1d";
-stitches.forEach(p=>{ cx2.beginPath(); cx2.arc(p.x+fabricX, p.y+fabricY, 1.6, 0, 7); cx2.fill();});
+cx2.fillStyle = "#7f1d1d"; // 返し縫いは下で青く描く
+stitches.forEach(p=>{ cx2.fillStyle = p.rv ? "#1d4ed8" : "#7f1d1d"; cx2.beginPath(); cx2.arc(p.x+fabricX, p.y+fabricY, p.rv ? 2.6 : 1.6, 0, 7); cx2.fill();});
 }
 }
 /* 布ドラッグ（フリー縫いのカーブ用） */
@@ -881,10 +881,10 @@ if (PATTERNS[S.pattern].kind === "triple"){ const m = phase % 4; feed = (m===3? 
 fabricY -= feed; // 布が手前に送られる見た目
 const fx = NEEDLE_X - fabricX + patternOffset();
 const fy = 26 - fabricY;
-stitches.push({x: fx, y: fy});
+stitches.push({x: fx, y: fy, rv: S.reversing});
 if (S.stepSew){
 S.stepSew.len += Math.abs(feed);
-if (S.reversing && S.stepSew.len < 60) S.stepSew.revStart = true;
+if (S.reversing && S.stepSew.len < 150) S.stepSew.revStart = true;
 if (!S.reversing && S.stepSew.len > 30) S.stepSew.straight = true;
 if (S.reversing && S.stepSew.straight) S.stepSew.revEnd = true;
 }
@@ -983,6 +983,12 @@ if (id==="freq" &&!S.backView){ /* 背面ボタンも光らせる */ $("backView
 function guideCheck(kind){
 if (S.mode!== "guide" || S.finished) return;
 const cur = STEP_DEFS[S.step].id;
+if (cur === "settings" && S.pattern === 0 && S.needleStopUp){
+S.step++;
+if (S.step >= STEP_DEFS.length){ S.finished = true; toast("練習クリア！", 3200);}
+else toast("模様とダイヤルは最初から合っていたので次へ", 1800);
+renderGuide(); return;
+}
 const ok =
 (cur==="freq" && kind==="freq" && S.freq===50) ||
 (cur==="power" && kind==="power" && S.power) ||
@@ -997,6 +1003,7 @@ S.step++;
 if (S.step >= STEP_DEFS.length){ S.finished = true; toast("練習クリア！", 3200);}
 else toast("できた。次の手順へ", 1600);
 renderGuide();
+if (!S.finished) guideCheck("auto");
 } else {
 renderGuide();
 }
